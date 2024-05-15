@@ -106,3 +106,100 @@ bool EntityIsValidTarget(int target)
 5. We set the `bypassHooks` parameter of `SDKHooks_TakeDamage` to `false`. If you forget this, your custom damage source will never be able to damage NPCs, even if everything else is perfect. This is a tiny, easily-forgotten detail but it can ruin everything, so don't forget it!
 
 This approach can be taken with *all* custom damage sources, not just explosions, as the four steps above apply to everything.
+
+# *Custom On-Hit Effects*
+Certain plugins may provide a special effect on-hit. This is an extremely simple solution, which I will again demonstrate using an example.
+
+<details>
+<summary>Click here to see an example of an incompatible on-hit effect which freezes the target.</summary>
+
+```sourcepawn
+
+bool stunned[MAXPLAYERS+1] = {false, ...};
+
+public Action OnTakeDamageAlive(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int &damagecustom)
+{
+    if (!IsValidEntity(weapon))
+        return Plugin_Continue;
+
+    float freezeTime = TF2CustAttr_GetFloat(weapon, "freeze on hit", 0.0);
+    if (!stunned[victim] && freezeTime > 0.0)
+    {
+        stunned[victim] = true;
+        SetEntityMoveType(victim, MOVETYPE_NONE);
+        CreateTimer(freezeTime, Timer_Unfreeze, GetClientUserId(victim), TIMER_FLAG_NO_MAPCHANGE);
+    }
+
+    return Plugin_Continue;
+}
+
+public Action Timer_Unfreeze(Handle timer, int id)
+{
+    int client = GetClientOfUserId(id);
+    if (!IsValidMulti(client))
+        return Plugin_Continue;
+
+    stunned[client] = false;
+    SetEntityMoveType(client, MOVETYPE_WALK);
+}
+```
+
+</details>
+
+**Once again, the above script will work against clients, but will fail against NPCs. The solution, this time, is slightly different.**
+
+<details>
+<summary>Click here to see an edited version of the above script, which should now be compatible with NPCs.</summary>
+
+```sourcepawn
+
+bool stunned[2049] = {false, ...};
+
+public Action OnTakeDamageAlive(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int &damagecustom)
+{
+    AttemptStun(weapon, victim);
+    return Plugin_Continue;
+}
+
+public Action PNPC_OnPNPCTakeDamage(CFNPC npc, float &damage, int weapon, int inflictor, int attacker, int &damagetype, int &damagecustom)
+{
+    AttemptStun(weapon, victim);
+    return Plugin_Continue;
+}
+
+void AttemptStun(int weapon, int victim)
+{
+    if (!IsValidEntity(weapon))
+        return;
+
+    float freezeTime = TF2CustAttr_GetFloat(weapon, "freeze on hit", 0.0);
+    if (!stunned[victim] && freezeTime > 0.0)
+    {
+        stunned[victim] = true;
+        SetEntityMoveType(victim, MOVETYPE_NONE);
+        CreateTimer(freezeTime, Timer_Unfreeze, EntIndexToEntRef(victim), TIMER_FLAG_NO_MAPCHANGE);
+    }
+}
+
+public Action Timer_Unfreeze(Handle timer, int ref)
+{
+    int victim = EntRefToEntIndex(ref);
+    if (!IsValidEntity(victim))
+        return Plugin_Continue;
+
+    if (victim > 0 && victim <= MaxClients && !IsValidMulti(victim))
+        return Plugin_Continue;
+
+    stunned[victim] = false;
+    SetEntityMoveType(victim, MOVETYPE_WALK);
+}
+
+```
+
+</details>
+
+**With our edits, the on-hit effect should now work against NPCs. Here are the specific steps needed to replicate this for your own on-hit effects:**
+1. We replaced all of our client-specific checks (EX: IsValidMulti, GetClientUserId) with ones which work for all entities (EX: IsValidEntity, EntIndexToEntRef).
+2. We trigger our custom on-hit logic in both the client's `OnTakeDamageAlive` hook, as well as the NPC's. If you are using the Portable NPC System, you do not need to hook the NPC, and can just use `PNPC_OnPNPCTakeDamage`, otherwise you will need to make your own hook using `SDKHook_OnTakeDamage`.
+
+Just like with custom damage sources, this approach can be taken with *all* custom on-hit effects, as the two steps apply to everything.
