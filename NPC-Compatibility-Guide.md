@@ -103,5 +103,6 @@ bool EntityIsValidTarget(int target)
 2. We expanded the explosion's `for` loop to cycle through all entities and not just players.
 3. We check each victim's team by grabbing `m_iTeamNum` instead of using `TF2_GetClientTeam`.
 4. We expanded our line-of-sight check to allow all entities which we want to be able to be hit, namely NPCs and buildings.
+5. We set the `bypassHooks` parameter of `SDKHooks_TakeDamage` to `false`. If you forget this, your custom damage source will never be able to damage NPCs, even if everything else is perfect. This is a tiny, easily-forgotten detail but it can ruin everything, so don't forget it!
 
 This approach can be taken with *all* custom damage sources, not just explosions, as the four steps above apply to everything.
