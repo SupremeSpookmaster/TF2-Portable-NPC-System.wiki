@@ -55,9 +55,6 @@ void MyGenericExplosion(float groundZero[3], float radius, float damage, TFTeam 
         if (i <= MaxClients && !IsValidMulti(i)) //Again, for the sake of this example, we will just assume "IsValidMulti" is a stock which checks if the client is both valid and alive.
             continue;
 
-        if (!HasEntProp(i, Prop_Send, "m_iTeamNum"))
-            continue;
-
         if (view_as<int>(targetTeam) != GetEntProp(i, Prop_Send, "m_iTeamNum"))
             continue;
 
@@ -97,7 +94,7 @@ bool EntityIsValidTarget(int target)
 
 </details>
 
-**With the provided edits, our generic explosion script should now be compatible with NPCs. As a nice bonus, it is also compatible with the engineer's buildings as well as physics props! But what exactly did we change?**
+**With the provided edits, our generic explosion script should now be compatible with NPCs. As a nice bonus, it is also compatible with the engineer's buildings, as well as physics props! But what exactly did we change?**
 
 1. We replaced all of our client-specific checks (EX: IsValidMulti, GetClientAbsOrigin) with ones which work for all entities (EX: IsValidEntity, GetEntPropVector).
 2. We expanded the explosion's `for` loop to cycle through all entities and not just players.
