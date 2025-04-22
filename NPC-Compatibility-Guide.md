@@ -102,7 +102,7 @@ bool EntityIsValidTarget(int target)
 4. We expanded our line-of-sight check to allow all entities which we want to be able to be hit, namely NPCs and buildings.
 5. We set the `bypassHooks` parameter of `SDKHooks_TakeDamage` to `false`. If you forget this, your custom damage source will never be able to damage NPCs, even if everything else is perfect. This is a tiny, easily-forgotten detail but it can ruin everything, so don't forget it!
 
-This approach can be taken with *all* custom damage sources, not just explosions, as the four steps above apply to everything.
+This approach can be taken with *all* custom damage sources, not just explosions, as the steps above apply to everything.
 
 # *Custom On-Hit Effects*
 Certain plugins may provide a special effect on-hit. This is an extremely simple solution, which I will again demonstrate using an example.
